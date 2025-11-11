@@ -1,0 +1,11 @@
+[project]
+name = "owltopythoncodegenerator"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "oxigraph>=0.5.2",
+    "pyoxigraph>=0.5.2",
+    "rdflib>=7.4.0",
+]
