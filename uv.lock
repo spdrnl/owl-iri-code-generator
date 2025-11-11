@@ -3,11 +3,12 @@ revision = 3
 requires-python = ">=3.11"
 
 [[package]]
-name = "owltopythoncodegenerator"
+name = "owliritocodegenerator"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "oxigraph" },
+    { name = "oxrdflib" },
     { name = "pyoxigraph" },
     { name = "rdflib" },
 ]
@@ -15,6 +16,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "oxigraph", specifier = ">=0.5.2" },
+    { name = "oxrdflib", specifier = ">=0.5.0" },
     { name = "pyoxigraph", specifier = ">=0.5.2" },
     { name = "rdflib", specifier = ">=7.4.0" },
 ]
@@ -31,6 +33,19 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/1c/cb/2ae6586c6f1bc16b98109b7e8f7b9a62108e71e0b513e2cf7e1faa0f5be5/oxigraph-0.5.2-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:f9f258dcf78a4a52f26f8afd903b251510b45fa5de6b983123d3ef8a067f5384", size = 8029406, upload-time = "2025-10-25T17:37:31.539Z" },
     { url = "https://files.pythonhosted.org/packages/0f/ab/62264d5cebc7be14180a2d1aa7f7024fa76bbb27635587fc27ee7fe93968/oxigraph-0.5.2-py3-none-win_amd64.whl", hash = "sha256:5db67fbfba80a22aad317ccf6f6589902d028222c8b36c7d9443bab99aa34458", size = 5351082, upload-time = "2025-10-25T17:37:33.447Z" },
     { url = "https://files.pythonhosted.org/packages/25/73/974cd1ba15ac1c1c3fe7df35e3e4c97d0a3405f728221756e92836d1c900/oxigraph-0.5.2-py3-none-win_arm64.whl", hash = "sha256:c9cede4f5315169977cfe326bc98b4f40eb9162e96e8c1eb4ddc24ccd7fccff7", size = 4981323, upload-time = "2025-10-25T17:37:34.847Z" },
+]
+
+[[package]]
+name = "oxrdflib"
+version = "0.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyoxigraph" },
+    { name = "rdflib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/97/589f244d9a12e033f5216595ef17e7975aabe7f906f709a3a8d1cde37288/oxrdflib-0.5.0.tar.gz", hash = "sha256:f83148e2c6d443f7718c6e8936c6b89e36ebb4f1002da69e8f0656e8fb5a0df2", size = 7708, upload-time = "2025-09-13T19:11:32.584Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c6/f7/9cee8d87f202f88d93179db083508c898deac42b235ff20ade1f456770a1/oxrdflib-0.5.0-py3-none-any.whl", hash = "sha256:dbe7b57bddca1b2acaf93c71ce3cf2022be8e673052e05ad317682cb9c56b559", size = 9925, upload-time = "2025-09-13T19:11:31.368Z" },
 ]
 
 [[package]]

@@ -6,7 +6,6 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
-from nl.newfoundland.kgworkflow.generator.iri.backends.oxigraph_backend import OxigraphBackend, is_oxigraph_available
 from nl.newfoundland.kgworkflow.generator.iri.backends.rdflib_backend import RdflibBackend
 from nl.newfoundland.kgworkflow.generator.iri.config import Config
 from nl.newfoundland.kgworkflow.generator.iri.discovery import discover_entities
@@ -99,18 +98,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         out_file=args.out_file,
     )
 
-    # Backend selection
+    # Backend selection (engine is chosen in graph_loader via cfg.backend)
     t0 = time.perf_counter()
     if cfg.backend == "oxigraph":
-        if is_oxigraph_available():
-            log.info("Backend: pyoxigraph")
-            backend = OxigraphBackend()
-        else:
-            log.warning("Backend 'oxigraph' requested but pyoxigraph not available; falling back to rdflib")
-            backend = RdflibBackend()
+        log.info("Backend: oxrdflib (Oxigraph store via rdflib)")
     else:
         log.info("Backend: rdflib")
-        backend = RdflibBackend()
+    backend = RdflibBackend()
 
     # Load graph
     log.info("Loading graph and metadata from %s", cfg.ont_path)

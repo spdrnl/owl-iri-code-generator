@@ -3,6 +3,7 @@ from hashlib import sha256
 from typing import Optional, Tuple
 
 from rdflib import Graph, RDF, OWL
+import importlib
 
 
 @dataclass
@@ -14,9 +15,26 @@ class GraphMeta:
     source_path: str
 
 
+def _make_graph(backend: str):
+    """Create an rdflib Graph; if backend == 'oxigraph' and oxrdflib is available,
+    use the Oxigraph store via oxrdflib. Returns an in-memory Graph.
+    """
+    if backend == "oxigraph" and importlib.util.find_spec("oxrdflib") is not None:
+        # oxrdflib registers an rdflib store named "Oxigraph"
+        g = Graph(store="Oxigraph")
+        try:
+            # In-memory store; for persistence pass a directory path instead of None
+            g.open(None, create=True)
+        except Exception:
+            # Some versions of rdflib/oxrdflib don't require open(); ignore
+            pass
+        return g
+    return Graph()
+
+
 def load_graph_and_metadata(cfg) -> Tuple["Graph", GraphMeta]:
     """Load the RDF graph from disk and compute basic reproducibility metadata."""
-    g = Graph()
+    g = _make_graph(cfg.backend)
     # Parse without following imports; rdflib doesn't follow imports by default.
     g.parse(str(cfg.ont_path))
 

@@ -8,4 +8,5 @@ dependencies = [
     "oxigraph>=0.5.2",
     "pyoxigraph>=0.5.2",
     "rdflib>=7.4.0",
+    "oxrdflib>=0.4.0",
 ]
