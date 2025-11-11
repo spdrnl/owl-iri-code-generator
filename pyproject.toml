@@ -1,7 +1,7 @@
 [project]
-name = "owltopythoncodegenerator"
+name = "owliritocodegenerator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. Includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
