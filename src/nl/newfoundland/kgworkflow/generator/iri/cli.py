@@ -25,6 +25,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     - Progress logs go to stderr; JSON previews (when --dry-run) go to stdout.
     """
     p = argparse.ArgumentParser(description="OWL to Python code generator")
+    # Support -? as a familiar alias for help, in addition to -h/--help
+    p.add_argument("-?", action="help", help="Show this help message and exit")
     p.add_argument("--ont", required=True, help="Path to ontology file")
     p.add_argument("--namespace", required=True, help="Namespace base IRI to include (single namespace)")
     p.add_argument("--lang", action="append", default=["en"], help="Preferred label language(s); repeatable")
@@ -64,7 +66,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         datefmt="%H:%M:%S",
         stream=sys.stderr,
     )
-    log = logging.getLogger("owl_to_python")
+    log = logging.getLogger("OwlIriToCodeGenerator")
 
     # Determine symbol map path; if using class emit style with a class name and the default
     # name-map value is in effect, suffix the lowercase class name (e.g., symbol_map_bfo.json)
@@ -75,7 +77,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         and (args.name_map == "symbol_map.json" or not args.name_map)
     ):
         effective_name_map = f"symbol_map_{args.class_name.lower()}.json"
-        logging.getLogger("owl_to_python").debug(
+        logging.getLogger("OwlIriToCodeGenerator").debug(
             "Using class-specific symbol map path: %s", effective_name_map
         )
 

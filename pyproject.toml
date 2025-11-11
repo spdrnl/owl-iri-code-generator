@@ -1,6 +1,6 @@
 [project]
-name = "owliritocodegenerator"
-version = "0.1.0"
+name = "owl-iri-code-generator"
+version = "0.8.7a1"
 description = "Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. Includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -10,3 +10,11 @@ dependencies = [
     "rdflib>=7.4.0",
     "oxrdflib>=0.4.0",
 ]
+
+[project.scripts]
+OwlIriToCodeGenerator = 'nl.newfoundland.kgworkflow.generator.iri.cli:main'
+
+[build-system]
+requires = ["setuptools>=78.1.0", "wheel>=0.45.1"]
+build-backend = "setuptools.build_meta"
+

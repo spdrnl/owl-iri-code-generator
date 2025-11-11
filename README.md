@@ -1,4 +1,4 @@
-# OWL → Python Code Generator
+# OWL IRI → Python Code Generator
 
 Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. Includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs.
 
@@ -9,33 +9,30 @@ Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.U
 - Maintain stable identifiers across versions via a persisted symbol map JSON file.
 Note that reasoning is assumed to have already been performed.
 
-## Installation
-Requirements:
-- Python 3.11+
-- Dependencies (installed automatically if using a package manager):
-  - `rdflib`
-  - `pyoxigraph` (optional fast backend)
-  - `oxigraph` (Python bindings dependency for some environments)
-
-If using a local checkout:
+## TLDR;
 ```bash
 # Optionally create/activate a virtual environment first
-python -m venv .venv && source .venv/bin/activate
+uv venv
+uv init
+uv sync
 
 # Install dependencies
-python -m pip install -U pip
-python -m pip install -r <(python - <<'PY'
-import tomllib,sys
-with open('pyproject.toml','rb') as f:
-    print('\n'.join(tomllib.load(f)['project']['dependencies']))
-PY
-)
+uv add --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match uv run OwlIriToCodeGenerator
 ```
-
+And run the tool:
+```bash
+# Run the CLI directly using uv
+uv run OwlIriToCodeGenerator \
+--ont bfo-core.ttl \
+--namespace http://purl.obolibrary.org/obo/ \
+--emit-style class --class-name BFO \
+--qc-report stdout \
+--log-level INFO
+```
 ## Command-line interface
 Run the generator as a module:
 ```bash
-python -m owl_to_python.cli \
+uv run OwlIriToCodeGenerator \
   --ont PATH/TO/ontology.ttl \
   --namespace http://example.org/ontology/ \
   [options]
@@ -102,8 +99,8 @@ The QC summary includes:
 ## Examples
 Generate a BFO wrapper class with full comments and QC to stdout:
 ```bash
-python -m owl_to_python.cli \
-  --ont tests/resources/ttl/bfo-core.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --emit-style class --class-name BFO \
   --qc-report stdout \
@@ -112,8 +109,8 @@ python -m owl_to_python.cli \
 
 Use the Oxigraph backend (requires `pyoxigraph`):
 ```bash
-python -m owl_to_python.cli \
-  --ont tests/resources/ttl/cco_merged.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont cco_merged.ttl \
   --namespace http://www.ontologyrepository.com/CommonCoreOntologies/ \
   --backend oxigraph \
   --log-level INFO
@@ -121,8 +118,8 @@ python -m owl_to_python.cli \
 
 Dry-run to preview without writing files:
 ```bash
-python -m owl_to_python.cli \
-  --ont tests/resources/ttl/bfo-core.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --dry-run --qc-report stdout
 ```
@@ -154,8 +151,8 @@ cd OWLToPythonCodeGenerator
 uv can resolve and install project dependencies on‑the‑fly for a single command. Nothing is written globally; uv uses a cache.
 ```bash
 # Run the CLI directly using uv
-uv run -m owl_to_python.cli \
-  --ont tests/resources/ttl/bfo-core.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --emit-style class --class-name BFO \
   --qc-report stdout --log-level INFO
@@ -163,8 +160,8 @@ uv run -m owl_to_python.cli \
 
 - To use the Oxigraph backend (requires `pyoxigraph` to be available), run:
 ```bash
-uv run -m owl_to_python.cli \
-  --ont tests/resources/ttl/cco_merged.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont cco_merged.ttl \
   --namespace "http://www.ontologyrepository.com/CommonCoreOntologies/" \
   --backend oxigraph
 ```
@@ -184,8 +181,8 @@ uv pip install -e .
 uv pip install pyoxigraph
 
 # Now run the tool
-python -m owl_to_python.cli \
-  --ont tests/resources/ttl/bfo-core.ttl \
+uv run OwlIriToCodeGenerator \
+  --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --emit-style class --class-name BFO
 ```
