@@ -1,7 +1,34 @@
 # OWL IRI → Python Code Generator
 
-Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. Includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs.
+Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. This way it is easy to refer to ontology terms in Python code without having to worry about mapping IRIs.
 
+Additionally, the generator generates all annotations and axioms as comments, making it easy to inspect the ontology in Python code.
+
+The tool includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs if needed. The symbol map can also be used to finetune the generated code for labels like "GMT-8", or label collisions. 
+
+```python
+class BFO:
+    """Namespace wrapper
+
+    Provides URIRef attributes for ontology entities.
+    """
+
+    # === Classes ===
+    ####################################################################################
+    # kind: Class
+    # label: continuant
+    # dc11:identifier: 008-BFO
+    # skos:definition: (Elucidation) A continuant is an entity that persists, endures,
+    #   or continues to exist through time while maintaining its identity (@en)
+    # skos:example: A human being; a tennis ball; a cave; a region of space; someone's
+    #   temperature (@en)
+    #
+    # SubClassOf: 'continuant part of' only 'continuant'
+    # SubClassOf: 'entity'
+    # DisjointWith: 'occurrent'
+    continuant: Final[ClassIRI] = URIRef("http://purl.obolibrary.org/obo/BFO_0000002")
+
+```
 ## Goals
 - Turn OWL entities (classes, properties, individuals) into Python-accessible symbols (`URIRef`).
 - Prefer human-friendly identifiers based on labels, with deterministic sorting and collision handling.
@@ -10,15 +37,10 @@ Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.U
 Note that reasoning is assumed to have already been performed.
 
 ## TL;DR
-
 Optionally look at the "Installing uv" in the next section, and then install the tool:
 ```bash
 uv tool install --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
 ```
-or, if you want to upgrade:
-```bash
-uv tool upgrade --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
-````
 You can now run the tool:
 ```bash
 # Run the CLI directly using uv
@@ -65,7 +87,7 @@ Options:
 - `--emit-annotation-properties {true|false}` (default: `false`): Also generate annotation properties as symbols.
 - `--name-map PATH` (default: `symbol_map.json`): Path to persistent symbol-map JSON.
   - By default the symbol map is written under `out/` as `symbol_map.json`.
-  - When `--emit-style class` and `--class-name` are provided and `--name-map` is left at the default, the filename becomes `out/symbol_map_<class>.json` (lowercase class name), e.g., `out/symbol_map_bfo.json`.
+  - When `--emit-style class` and `--class-name` are provided and `--name-map` is left at the default, the symbol map filename becomes `out/symbol_map_<class>.json` (lowercase class name), e.g., `out/symbol_map_bfo.json`.
 - `--dry-run` (flag): Generate QC and a preview JSON to stdout without writing files.
 - `--backend {rdflib|oxigraph}` (default: `oxigraph`): SPARQL backend. `oxigraph` uses the `pyoxigraph` package when available; otherwise it falls back to `rdflib`.
 - `--log-level {DEBUG|INFO|WARNING|ERROR|CRITICAL}` (default: `INFO`): Controls verbosity of progress logging to stderr.
@@ -124,7 +146,7 @@ owl-iri-code-generator \
 - All annotation texts and axioms printed in comments are complete (no truncation by default). You can limit axioms via `--max-axioms-per-entity`.
 - Alt labels are currently capped in comments for brevity (up to two). This can be adjusted if desired.
 
-## One‑off execution with uv (no manual venv)
+## One‑off execution with uv
 uv can resolve and install project dependencies on‑the‑fly for a single command. Nothing is written globally; uv uses a cache.
 ```bash
 # Run the CLI directly using uv without installation
@@ -137,7 +159,12 @@ owl-iri-code-generator \
 --emit-style class --class-name BFO \
 --qc-report stdout --log-level INFO
 ```
-
+## Upgrading the tool with uv
+If you installed the tool with `uv tool install`, you can upgrade it with:
+or, if you want to upgrade:
+```bash
+uv tool upgrade --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
+````
 ## Dependencies
 From `pyproject.toml`:
 - Python `>=3.11`

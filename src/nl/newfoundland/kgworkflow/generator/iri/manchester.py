@@ -109,10 +109,24 @@ def _label_for(graph, iri: str) -> Optional[str]:
     return None
 
 
+def _quote_label_for_manchester(text: str) -> str:
+    """Wrap a label in single quotes for Manchester syntax, escaping as needed.
+
+    - Escape backslashes first, then single quotes using backslash.
+    - Collapse any newlines/tabs into spaces to keep one-line rendering.
+    """
+    if text is None:
+        return "''"
+    s = str(text).replace("\\", "\\\\").replace("'", "\\'")
+    # Normalize control whitespace for readability in single-line comments
+    s = s.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+    return f"'{s}'"
+
+
 def _render_name(graph, iri: str) -> str:
     # Prefer label, fallback to local fragment
     lab = _label_for(graph, iri)
-    return lab if lab else _local(iri)
+    return _quote_label_for_manchester(lab) if lab else _local(iri)
 
 
 def _collect_list(graph, head) -> List:
