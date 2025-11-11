@@ -3,7 +3,7 @@
 This module issues SPARQL queries to find IRIs for classes, properties, and
 individuals that start with the configured namespace base IRI.
 """
-from typing import Dict, List, Set
+from typing import Dict, Set
 
 K_CLASS = "classes"
 K_OBJECT_PROPERTY = "object_properties"

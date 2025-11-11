@@ -1,5 +1,6 @@
 from typing import List, Optional, Tuple, Dict
-from rdflib import URIRef, BNode
+
+from rdflib import URIRef
 
 # Common IRIs used
 RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"

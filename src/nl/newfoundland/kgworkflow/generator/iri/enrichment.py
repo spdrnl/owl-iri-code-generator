@@ -1,6 +1,5 @@
-from typing import Dict, List, Set, Tuple
 import logging
-import re
+from typing import Dict, List, Set, Tuple
 
 from nl.newfoundland.kgworkflow.generator.iri import manchester as m
 from nl.newfoundland.kgworkflow.generator.iri.discovery import (
