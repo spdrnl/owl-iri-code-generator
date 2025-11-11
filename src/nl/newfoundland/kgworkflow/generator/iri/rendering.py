@@ -34,6 +34,24 @@ _KIND_TITLES = {
     K_ANNOTATION_PROPERTY: "Annotation properties",
 }
 
+# Singular names for comments and type resolution
+_KIND_NAMES = {
+    K_CLASS: "Class",
+    K_OBJECT_PROPERTY: "ObjectProperty",
+    K_DATA_PROPERTY: "DataProperty",
+    K_INDIVIDUAL: "Individual",
+    K_ANNOTATION_PROPERTY: "AnnotationProperty",
+}
+
+# Type alias names corresponding to kinds
+_KIND_TYPE_ALIAS = {
+    K_CLASS: "ClassIRI",
+    K_OBJECT_PROPERTY: "ObjectPropertyIRI",
+    K_DATA_PROPERTY: "DataPropertyIRI",
+    K_INDIVIDUAL: "IndividualIRI",
+    K_ANNOTATION_PROPERTY: "AnnotationPropertyIRI",
+}
+
 
 def _module_name_from_namespace(ns: str) -> str:
     """Derive a safe Python module name from a namespace base IRI.
@@ -56,7 +74,7 @@ def _write_section(lines: List[str], title: str):
     lines.append(f"# === {title} ===")
 
 
-def _comment_block(entity: dict, cfg) -> List[str]:
+def _comment_block(entity: dict, cfg, kind: str) -> List[str]:
     """Build the wrapped comment block for a single entity.
 
     Includes: separator, label/alt labels, identifier/definition/comment,
@@ -112,6 +130,10 @@ def _comment_block(entity: dict, cfg) -> List[str]:
     lines: List[str] = []
     # Separator at the start of each comment block
     lines.append("#" * 84)
+
+    # Explicit kind hint to help IDE quick docs/completion context
+    kind_name = _KIND_NAMES.get(kind, "Entity")
+    lines.extend(_wrap_comment(f"kind: {kind_name}"))
 
     if entity.get("deprecated"):
         lines.extend(_wrap_comment("DEPRECATED"))
@@ -224,6 +246,14 @@ def render_output(assigned: Dict[str, Dict[str, dict]], meta: GraphMeta, cfg) ->
             )
         )
         lines.append("from rdflib import URIRef")
+        lines.append("from typing import Final, NewType")
+        # Type aliases to improve IDE completion: distinct kinds over URIRef
+        lines.append("")
+        lines.append("ClassIRI = NewType('ClassIRI', URIRef)")
+        lines.append("ObjectPropertyIRI = NewType('ObjectPropertyIRI', URIRef)")
+        lines.append("DataPropertyIRI = NewType('DataPropertyIRI', URIRef)")
+        lines.append("AnnotationPropertyIRI = NewType('AnnotationPropertyIRI', URIRef)")
+        lines.append("IndividualIRI = NewType('IndividualIRI', URIRef)")
         # Keep the generated module self-contained
         lines.append("")
 
@@ -257,11 +287,12 @@ def render_output(assigned: Dict[str, Dict[str, dict]], meta: GraphMeta, cfg) ->
             step = max(1, max(100, n // 20))  # every 100 or ~5%
 
             for idx, (iri, info) in enumerate(sorted(items.items(), key=lambda t: t[1]["identifier"]), start=1):
-                cmt = _comment_block(info, cfg)
+                cmt = _comment_block(info, cfg, kind)
                 for l in cmt:
                     lines.append(indent + l)
                 ident = info["identifier"]
-                lines.append(indent + f"{ident} = URIRef(\"{info['iri']}\")")
+                type_alias = _KIND_TYPE_ALIAS.get(kind, "URIRef")
+                lines.append(indent + f"{ident}: Final[{type_alias}] = URIRef(\"{info['iri']}\")")
                 # blank line after each generated symbol for readability
                 lines.append("")
                 if idx % step == 0 or idx == n:
