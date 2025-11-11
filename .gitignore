@@ -5,6 +5,7 @@ Project_plan.md
 out
 *.iml
 symbol_map*
+profile*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
