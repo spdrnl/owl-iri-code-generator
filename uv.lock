@@ -3,9 +3,9 @@ revision = 3
 requires-python = ">=3.11"
 
 [[package]]
-name = "owliritocodegenerator"
-version = "0.1.0"
-source = { virtual = "." }
+name = "owl-iri-code-generator"
+version = "0.8.13a1"
+source = { editable = "." }
 dependencies = [
     { name = "oxigraph" },
     { name = "oxrdflib" },
@@ -16,7 +16,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "oxigraph", specifier = ">=0.5.2" },
-    { name = "oxrdflib", specifier = ">=0.5.0" },
+    { name = "oxrdflib", specifier = ">=0.4.0" },
     { name = "pyoxigraph", specifier = ">=0.5.2" },
     { name = "rdflib", specifier = ">=7.4.0" },
 ]

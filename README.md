@@ -9,30 +9,41 @@ Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.U
 - Maintain stable identifiers across versions via a persisted symbol map JSON file.
 Note that reasoning is assumed to have already been performed.
 
-## TLDR;
-```bash
-# Optionally create/activate a virtual environment first
-uv venv
-uv init
-uv sync
+## TL;DR
 
-# Install dependencies
-uv add --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match uv run OwlIriToCodeGenerator
+Optionally look at the "Installing uv" in the next section, and then install the tool:
+```bash
+uv tool install --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
 ```
-And run the tool:
+or, if you want to upgrade:
+```bash
+uv tool upgrade --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
+````
+You can now run the tool:
 ```bash
 # Run the CLI directly using uv
-uv run OwlIriToCodeGenerator \
+owl-iri-code-generator \
 --ont bfo-core.ttl \
 --namespace http://purl.obolibrary.org/obo/ \
 --emit-style class --class-name BFO \
 --qc-report stdout \
 --log-level INFO
 ```
+### Installing uv
+If uv isn’t installed yet, see https://docs.astral.sh/uv/ for platform‑specific instructions. Typical install commands:
+- macOS/Linux:
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+- Windows (PowerShell):
+  ```powershell
+  iwr https://astral.sh/uv/install.ps1 -UseBasicParsing | iex
+  ```
+  
 ## Command-line interface
-Run the generator as a module:
+Run the generator:
 ```bash
-uv run OwlIriToCodeGenerator \
+owl-iri-code-generator \
   --ont PATH/TO/ontology.ttl \
   --namespace http://example.org/ontology/ \
   [options]
@@ -53,34 +64,22 @@ Options:
 - `--unsupported-axiom-policy {warn|omit|raw}` (default: `warn`): How to handle unsupported OWL patterns in Manchester rendering.
 - `--emit-annotation-properties {true|false}` (default: `false`): Also generate annotation properties as symbols.
 - `--name-map PATH` (default: `symbol_map.json`): Path to persistent symbol-map JSON.
-  - When `--emit-style class` and `--class-name` are provided and `--name-map` is not explicitly set (or left at the default), the actual filename defaults to `symbol_map_<class>.json` using the lowercase class name, e.g., `symbol_map_bfo.json`.
+  - By default the symbol map is written under `out/` as `symbol_map.json`.
+  - When `--emit-style class` and `--class-name` are provided and `--name-map` is left at the default, the filename becomes `out/symbol_map_<class>.json` (lowercase class name), e.g., `out/symbol_map_bfo.json`.
 - `--dry-run` (flag): Generate QC and a preview JSON to stdout without writing files.
 - `--backend {rdflib|oxigraph}` (default: `oxigraph`): SPARQL backend. `oxigraph` uses the `pyoxigraph` package when available; otherwise it falls back to `rdflib`.
 - `--log-level {DEBUG|INFO|WARNING|ERROR|CRITICAL}` (default: `INFO`): Controls verbosity of progress logging to stderr.
 
 Notes:
-- Progress logs are written to stderr; `--dry-run` preview JSON prints to stdout.
 - The generator does not follow `owl:imports`; provide a fully materialized ontology if needed.
-
-## Outputs
-Unless `--dry-run` is set, a typical run produces:
-- Generated Python module in `out/`:
-  - When `--emit-style class` and `--class-name BFO`: `out/bfo.py` (class `BFO`), or if `--out-file` is set, that file name.
-  - When `--emit-style module`: `out/generated.py` (or `--out-file`), with module-level constants.
-- Symbol map JSON (persistent naming):
-  - Default: `symbol_map.json` in project root.
-  - With `--emit-style class` and `--class-name BFO` and no explicit `--name-map`: `symbol_map_bfo.json`.
-- QC artifacts in `out/` (depending on `--qc-report`):
-  - Console summary (stdout) always when `stdout` or `all`.
-  - `out/qc.md` when `md` or `all`.
-  - `out/qc.json` when `json` or `all`.
-  - `out/missed_iris.txt`: complete list of namespace IRIs not covered by generation.
+- Progress logs are written to stderr; `--dry-run` preview JSON prints to stdout.
+- The generated files are written under `out/` unless `--dry-run` is used.
+- When using `--emit-style class` with `--class-name` and leaving `--name-map` at its default, the symbol map filename becomes `out/symbol_map_<class>.json` (lowercase). Use `--name-map` to override.
 
 ### Generated code structure
 - Top-of-file reproducibility header with source path, ontology IRI, version IRI, triple count, and graph hash.
-- `from rdflib import URIRef` import.
 - Either:
-  - A class wrapper exposing one attribute per entity: `MyOntology.myClass = URIRef("…")`, or
+  - A class wrapper exposing one attribute per entity: `CLassName.myTerm = URIRef("…")`, or
   - Module-level constants.
 - For each symbol, a comment block including:
   - Separator line for readability.
@@ -88,7 +87,7 @@ Unless `--dry-run` is set, a typical run produces:
   - A blank `#` line separator.
   - Manchester axioms (e.g., `SubClassOf`, `EquivalentTo`, domains/ranges, property characteristics), unlimited by default.
 
-## Quality Control (QC)
+## Quality Control (QC) output
 The QC summary includes:
 - Discovered vs. generated counts per kind.
 - Total generated symbols and deprecation count.
@@ -96,10 +95,16 @@ The QC summary includes:
 - Namespace coverage vs. distinct IRIs within the provided namespace.
 - Missed IRIs: per-kind (discovered but not generated) and per-namespace distinct lists, with the full list written to `out/missed_iris.txt`.
 
+A typical run produces QC artifacts in `out/` (depending on `--qc-report`):
+- Console summary (stdout) always when `stdout` or `all`.
+- `out/qc.md` when `md` or `all`.
+- `out/qc.json` when `json` or `all`.
+- `out/missed_iris.txt`: complete list of namespace IRIs not covered by generation.
+
 ## Examples
 Generate a BFO wrapper class with full comments and QC to stdout:
 ```bash
-uv run OwlIriToCodeGenerator \
+owl-iri-code-generator \
   --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --emit-style class --class-name BFO \
@@ -107,21 +112,30 @@ uv run OwlIriToCodeGenerator \
   --log-level INFO
 ```
 
-Use the Oxigraph backend (requires `pyoxigraph`):
-```bash
-uv run OwlIriToCodeGenerator \
-  --ont cco_merged.ttl \
-  --namespace http://www.ontologyrepository.com/CommonCoreOntologies/ \
-  --backend oxigraph \
-  --log-level INFO
-```
-
 Dry-run to preview without writing files:
 ```bash
-uv run OwlIriToCodeGenerator \
+owl-iri-code-generator \
   --ont bfo-core.ttl \
   --namespace http://purl.obolibrary.org/obo/ \
   --dry-run --qc-report stdout
+```
+## Notes and assumptions
+- The generator operates on a single provided graph and does not follow `owl:imports`.
+- All annotation texts and axioms printed in comments are complete (no truncation by default). You can limit axioms via `--max-axioms-per-entity`.
+- Alt labels are currently capped in comments for brevity (up to two). This can be adjusted if desired.
+
+## One‑off execution with uv (no manual venv)
+uv can resolve and install project dependencies on‑the‑fly for a single command. Nothing is written globally; uv uses a cache.
+```bash
+# Run the CLI directly using uv without installation
+uv tool run \
+--index https://test.pypi.org/simple/ \
+--index-strategy unsafe-best-match \
+owl-iri-code-generator \
+--ont bfo-core.ttl \
+--namespace http://purl.obolibrary.org/obo/ \
+--emit-style class --class-name BFO \
+--qc-report stdout --log-level INFO
 ```
 
 ## Dependencies
@@ -132,82 +146,3 @@ From `pyproject.toml`:
 - `oxigraph>=0.5.2` — Oxigraph bindings/runtime (environment dependent)
 
 Optional dev/test tools are not listed here; see `pyproject.toml`/`uv.lock` for details.
-
-## Notes and assumptions
-- The generator operates on a single provided graph and does not follow `owl:imports`.
-- All annotation texts and axioms printed in comments are complete (no truncation by default). You can limit axioms via `--max-axioms-per-entity`.
-- Alt labels are currently capped in comments for brevity (up to two). This can be adjusted if desired.
-
-## Local checkout and uv
-If you want to run from a local clone and prefer uv tooling, here are a few options.
-
-### Clone the repository
-```bash
-git clone https://github.com/your-org/OWLToPythonCodeGenerator.git
-cd OWLToPythonCodeGenerator
-```
-
-### Option A: One‑off execution with uv (no manual venv)
-uv can resolve and install project dependencies on‑the‑fly for a single command. Nothing is written globally; uv uses a cache.
-```bash
-# Run the CLI directly using uv
-uv run OwlIriToCodeGenerator \
-  --ont bfo-core.ttl \
-  --namespace http://purl.obolibrary.org/obo/ \
-  --emit-style class --class-name BFO \
-  --qc-report stdout --log-level INFO
-```
-
-- To use the Oxigraph backend (requires `pyoxigraph` to be available), run:
-```bash
-uv run OwlIriToCodeGenerator \
-  --ont cco_merged.ttl \
-  --namespace "http://www.ontologyrepository.com/CommonCoreOntologies/" \
-  --backend oxigraph
-```
-If `pyoxigraph` isn’t in the cache yet, uv will fetch and build/install it into the run environment automatically.
-
-### Option B: Create a local venv managed by uv
-This keeps a `.venv/` in the project so you can iterate repeatedly.
-```bash
-# Create a local virtual environment
-uv venv
-source .venv/bin/activate  # on Windows: .venv\\Scripts\\activate
-
-# Install the project and its dependencies in editable mode
-uv pip install -e .
-
-# Optional: pin an extra backend
-uv pip install pyoxigraph
-
-# Now run the tool
-uv run OwlIriToCodeGenerator \
-  --ont bfo-core.ttl \
-  --namespace http://purl.obolibrary.org/obo/ \
-  --emit-style class --class-name BFO
-```
-
-### Option C: Sync into a managed venv (single command)
-If you prefer a single command that ensures `.venv/` matches `pyproject.toml`:
-```bash
-uv sync
-source .venv/bin/activate
-```
-Then run the CLI as shown above.
-
-### Installing uv
-If uv isn’t installed yet, see https://docs.astral.sh/uv/ for platform‑specific instructions. Typical install commands:
-- macOS/Linux:
-  ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  ```
-- Windows (PowerShell):
-  ```powershell
-  iwr https://astral.sh/uv/install.ps1 -UseBasicParsing | iex
-  ```
-
-### Notes
-- uv respects the dependencies declared in `pyproject.toml`. No separate requirements.txt is necessary.
-- Logs are emitted to stderr; when using `--dry-run`, the JSON preview is printed to stdout.
-- The generated files are written under `out/` unless `--dry-run` is used.
-- When using `--emit-style class` with `--class-name`, the symbol map filename defaults to `symbol_map_<class>.json` (lowercase), unless you pass `--name-map` explicitly.

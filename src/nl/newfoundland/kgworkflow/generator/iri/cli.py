@@ -38,7 +38,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-axioms-per-entity", type=int, default=0, help="Maximum Manchester axioms per entity; 0 means unlimited")
     p.add_argument("--unsupported-axiom-policy", choices=["warn", "omit", "raw"], default="warn")
     p.add_argument("--emit-annotation-properties", choices=["true", "false"], default="true")
-    p.add_argument("--name-map", default="symbol_map.json", help="Path to persistent symbol map JSON file. If not set explicitly and --class-name is provided, the file name will default to symbol_map_<class>.json (lowercase class name).")
+    p.add_argument("--name-map", default="symbol_map.json", help="Path to persistent symbol map JSON file. By default, the file is written under --out-dir as 'symbol_map.json' (or 'symbol_map_<class>.json' when --class-name is provided). Pass an explicit path to override this location.")
     p.add_argument("--dry-run", action="store_true", help="Generate QC and preview without writing files")
     p.add_argument("--backend", choices=["rdflib", "oxigraph"], default="oxigraph", help="SPARQL backend")
     p.add_argument("--class-name", default=None,
@@ -68,17 +68,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     log = logging.getLogger("OwlIriToCodeGenerator")
 
-    # Determine symbol map path; if using class emit style with a class name and the default
-    # name-map value is in effect, suffix the lowercase class name (e.g., symbol_map_bfo.json)
-    effective_name_map = args.name_map
-    if (
-        args.emit_style == "class"
-        and args.class_name
-        and (args.name_map == "symbol_map.json" or not args.name_map)
-    ):
-        effective_name_map = f"symbol_map_{args.class_name.lower()}.json"
+    # Determine symbol map path and default placement under out-dir
+    # If --name-map is explicitly provided (not the default), honor it as-is.
+    # Otherwise, place the default filename under --out-dir, with a class-specific
+    # filename when --class-name is used: e.g., out/symbol_map_bfo.json
+    name_map_is_default = (args.name_map == "symbol_map.json" or not args.name_map)
+    if name_map_is_default:
+        base_filename = "symbol_map.json"
+        if args.emit_style == "class" and args.class_name:
+            base_filename = f"symbol_map_{args.class_name.lower()}.json"
+        effective_name_map_path = Path(args.out_dir) / base_filename
         logging.getLogger("OwlIriToCodeGenerator").debug(
-            "Using class-specific symbol map path: %s", effective_name_map
+            "Using default symbol map path under out-dir: %s", effective_name_map_path
+        )
+    else:
+        effective_name_map_path = Path(args.name_map)
+        logging.getLogger("OwlIriToCodeGenerator").debug(
+            "Using explicit --name-map path: %s", effective_name_map_path
         )
 
     cfg = Config(
@@ -93,12 +99,28 @@ def main(argv: Optional[List[str]] = None) -> int:
         max_axioms_per_entity=args.max_axioms_per_entity,
         unsupported_axiom_policy=args.unsupported_axiom_policy,
         emit_annotation_properties=(args.emit_annotation_properties == "true"),
-        name_map_path=Path(effective_name_map),
+        name_map_path=effective_name_map_path,
         dry_run=args.dry_run,
         backend=args.backend,
         class_name=args.class_name,
         out_file=args.out_file,
     )
+
+    # Determine load path for legacy symbol maps: if using the default location and
+    # the out-dir file does not exist yet, but a legacy root-level file exists with
+    # the same base filename, load from the legacy file to preserve stability, but
+    # still save to the new out-dir location.
+    load_name_map_path = cfg.name_map_path
+    if name_map_is_default:
+        if not cfg.name_map_path.exists():
+            legacy_candidate = Path(base_filename)
+            if legacy_candidate.exists():
+                logging.getLogger("OwlIriToCodeGenerator").info(
+                    "Loading symbol map from legacy path %s (will be saved to %s)",
+                    legacy_candidate,
+                    cfg.name_map_path,
+                )
+                load_name_map_path = legacy_candidate
 
     # Backend selection (engine is chosen in graph_loader via cfg.backend)
     t0 = time.perf_counter()
@@ -132,7 +154,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # Naming
     log.info("Assigning symbols…")
     t = time.perf_counter()
-    symbol_map = load_symbol_map(cfg.name_map_path)
+    symbol_map = load_symbol_map(load_name_map_path)
     assigned, symbol_map, naming_diag = assign_names(enriched, cfg, symbol_map)
     log.info("Assigned symbols for %d entities (%.2fs)", sum(len(v) for v in assigned.values()), time.perf_counter() - t)
 
