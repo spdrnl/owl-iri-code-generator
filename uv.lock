@@ -4,7 +4,7 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "owl-iri-code-generator"
-version = "0.8.17a1"
+version = "0.8.19a1"
 source = { editable = "." }
 dependencies = [
     { name = "oxigraph" },
