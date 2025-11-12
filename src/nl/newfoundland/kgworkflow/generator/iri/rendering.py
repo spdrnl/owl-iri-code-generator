@@ -1,8 +1,7 @@
 """Module responsible for rendering the generated Python code.
 
-It formats a top-of-file header, wraps entities either in a class or as
-module-level constants, and emits rich comments with annotations and optional
-Manchester axioms.
+It formats a top-of-file header, emits module-level constants for entities,
+and emits rich comments with annotations and optional Manchester axioms.
 """
 from pathlib import Path
 from typing import Dict, List
@@ -213,8 +212,7 @@ def render_output(assigned: Dict[str, Dict[str, dict]], meta: GraphMeta, cfg) ->
     """Render the final Python module to disk based on the assigned symbols.
 
     The output location is `cfg.out_dir` and the file name comes from
-    `--out-file` or the lowercase `--class-name` (when emitting a class), else
-    defaults to `generated.py`.
+    `--out-file`, else defaults to `generated.py`.
     """
     out_dir: Path = cfg.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -226,9 +224,6 @@ def render_output(assigned: Dict[str, Dict[str, dict]], meta: GraphMeta, cfg) ->
         if not out_filename.endswith(".py"):
             out_filename += ".py"
         mod_name = Path(out_filename).stem
-    elif cfg.emit_style == "class" and cfg.class_name:
-        mod_name = cfg.class_name.lower()
-        out_filename = mod_name + ".py"
     else:
         mod_name = "generated"
         out_filename = mod_name + ".py"
@@ -257,23 +252,12 @@ def render_output(assigned: Dict[str, Dict[str, dict]], meta: GraphMeta, cfg) ->
         # Keep the generated module self-contained
         lines.append("")
 
-        if cfg.emit_style == "class":
-            wrapper_name = cfg.class_name or "Ontology"
-            lines.append(f"class {wrapper_name}:")
-            lines.append(
-                "    \"\"\"Namespace wrapper\n\n    Provides URIRef attributes for ontology entities.\n    \"\"\"")
-            indent = "    "
-        else:
-            indent = ""
+        indent = ""
 
         def add_section(kind: str):
             """Append a section of constants for the given kind to the buffer."""
             title = _KIND_TITLES[kind]
-            if cfg.emit_style == "class":
-                lines.append("")
-                lines.append(indent + f"# === {title} ===")
-            else:
-                _write_section(lines, title)
+            _write_section(lines, title)
 
             items = assigned.get(kind, {})
             # Optionally skip annotation properties

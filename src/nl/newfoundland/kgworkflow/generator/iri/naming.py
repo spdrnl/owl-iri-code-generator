@@ -49,9 +49,13 @@ def _to_camel(name: str) -> str:
     return head + "".join(rest)
 
 
-def _sanitize_identifier(raw: str, style: str) -> str:
-    if style == "camel":
+def _sanitize_identifier(raw: str, style: str, kind: str) -> str:
+    # Base conversion
+    if style in ("camel", "custom"):
         ident = _to_camel(raw)
+        # For custom, adjust capitalization for classes now
+        if style == "custom" and kind == K_CLASS and ident:
+            ident = ident[:1].upper() + ident[1:]
     else:
         ident = _to_snake(raw)
     # Avoid Python reserved words and invalid leading digits
@@ -59,6 +63,9 @@ def _sanitize_identifier(raw: str, style: str) -> str:
         ident = ident + "_"
     if ident and ident[0].isdigit():
         ident = "_" + ident
+    # For custom style, ensure individuals end with a single underscore
+    if style == "custom" and kind == K_INDIVIDUAL and not ident.endswith("_"):
+        ident = ident + "_"
     return ident
 
 
@@ -78,10 +85,8 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
     - Resolve within-kind collisions by adding deterministic numeric counters.
     - Return (assigned, new_symbol_map, diagnostics).
     """
-    # Load existing names for stability
+    # Load existing names for stability (flat map: iri -> identifier)
     existing = symbol_map.copy()
-    for k in [K_CLASS, K_OBJECT_PROPERTY, K_DATA_PROPERTY, K_INDIVIDUAL, K_ANNOTATION_PROPERTY]:
-        existing.setdefault(k, {})
 
     assigned: Dict[str, Dict[str, dict]] = {k: {} for k in enriched.keys()}
     collisions: Dict[str, List[Tuple[str, str]]] = {}
@@ -90,9 +95,9 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
     proposals: Dict[str, Dict[str, str]] = {k: {} for k in enriched.keys()}
     for kind, items in enriched.items():
         for iri, info in items.items():
-            # Prefer persisted name
-            if iri in existing.get(kind, {}):
-                ident = existing[kind][iri]
+            # Prefer persisted name (flat map: iri -> identifier)
+            if iri in existing:
+                ident = existing[iri]
                 # If the persisted name looks like a placeholder from an earlier run,
                 # recompute a better name from labels/local name to conform to the plan.
                 if re.fullmatch(r"none_(cls|op|dp|ind|ann)_\d+", ident):
@@ -101,7 +106,7 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
                         raw = pref
                     else:
                         raw = _base_name_from(iri)
-                    ident = _sanitize_identifier(raw, cfg.symbol_style)
+                    ident = _sanitize_identifier(raw, cfg.symbol_style, kind)
             else:
                 pref = info.get("preferred_label")
                 # Some datasets may contain the literal string "None"; treat it as missing
@@ -109,7 +114,7 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
                     raw = pref
                 else:
                     raw = _base_name_from(iri)
-                ident = _sanitize_identifier(raw, cfg.symbol_style)
+                ident = _sanitize_identifier(raw, cfg.symbol_style, kind)
             proposals[kind][iri] = ident
 
     # Cross-kind collisions: collect all identifiers across kinds
@@ -142,10 +147,11 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
                     final_names[kind][iri] = f"{ident}_{i + 1}"
                 collisions.setdefault(kind, []).append((ident, f"{len(iris)} items"))
 
-    # Persist into symbol_map
-    new_symbol_map: SymbolMap = {k: {} for k in enriched.keys()}
+    # Persist into symbol_map (flat: iri -> identifier)
+    new_symbol_map: SymbolMap = {}
     for kind, m in final_names.items():
-        new_symbol_map[kind] = {iri: ident for iri, ident in sorted(m.items(), key=lambda t: t[0])}
+        for iri, ident in m.items():
+            new_symbol_map[iri] = ident
 
     # Build assignments output, merge back enriched info and assigned names
     for kind, items in enriched.items():
@@ -158,7 +164,8 @@ def assign_names(enriched: Dict[str, Dict[str, dict]], cfg, symbol_map: SymbolMa
     naming_diag = {
         "collisions": collisions,
         "persisted_count": sum(
-            1 for k in enriched.keys() for iri in enriched[k].keys() if iri in symbol_map.get(k, {})),
+            1 for k in enriched.keys() for iri in enriched[k].keys() if iri in symbol_map
+        ),
     }
 
     return assigned, new_symbol_map, naming_diag

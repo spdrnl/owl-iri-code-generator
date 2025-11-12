@@ -30,21 +30,21 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--ont", required=True, help="Path to ontology file")
     p.add_argument("--namespace", required=True, help="Namespace base IRI to include (single namespace)")
     p.add_argument("--lang", action="append", default=["en"], help="Preferred label language(s); repeatable")
-    p.add_argument("--emit-style", choices=["class", "module"], default="class")
-    p.add_argument("--symbol-style", choices=["snake", "camel"], default="camel")
+    #p.add_argument("--emit-style", choices=["class", "module"], default="class")
+    #p.add_argument("--class-name", default=None,
+    #               help="Wrapper class name for generated file when --emit-style=class (e.g., 'BFO')")
+    #p.add_argument("--manchester-comments", choices=["true", "false"], default="true")
+    #p.add_argument("--backend", choices=["rdflib", "oxigraph"], default="oxigraph", help="SPARQL backend")
+    #p.add_argument("--max-axioms-per-entity", type=int, default=0, help="Maximum Manchester axioms per entity; 0 means unlimited")
+    #p.add_argument("--emit-annotation-properties", choices=["true", "false"], default="true")
+    p.add_argument("--symbol-style", choices=["snake", "camel", "custom"], default="custom")
     p.add_argument("--out-dir", default="out", help="Output directory for generated files")
     p.add_argument("--qc-report", choices=["stdout", "md", "json", "all"], default="stdout")
-    p.add_argument("--manchester-comments", choices=["true", "false"], default="true")
-    p.add_argument("--max-axioms-per-entity", type=int, default=0, help="Maximum Manchester axioms per entity; 0 means unlimited")
     p.add_argument("--unsupported-axiom-policy", choices=["warn", "omit", "raw"], default="warn")
-    p.add_argument("--emit-annotation-properties", choices=["true", "false"], default="true")
-    p.add_argument("--name-map", default="symbol_map.json", help="Path to persistent symbol map JSON file. By default, the file is written under --out-dir as 'symbol_map.json' (or 'symbol_map_<class>.json' when --class-name is provided). Pass an explicit path to override this location.")
+    p.add_argument("--symbol-map", default="symbol_map.json", help="Path to persistent symbol map JSON file. By default, the file is written under --out-dir as 'symbol_map.json'. Pass an explicit path to override this location.")
     p.add_argument("--dry-run", action="store_true", help="Generate QC and preview without writing files")
-    p.add_argument("--backend", choices=["rdflib", "oxigraph"], default="oxigraph", help="SPARQL backend")
-    p.add_argument("--class-name", default=None,
-                   help="Wrapper class name for generated file when --emit-style=class (e.g., 'BFO')")
-    p.add_argument("--out-file", default=None,
-                   help="Optional output file name (e.g., 'bfo.py'). If not set and --class-name is given, the file name defaults to the lowercase class name.")
+    p.add_argument("--out-file", default="ontology.py",
+                   help="Optional output file name (e.g., 'ontology.py').")
     p.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
                    help="Logging level for progress reporting")
     return p
@@ -69,40 +69,35 @@ def main(argv: Optional[List[str]] = None) -> int:
     log = logging.getLogger("OwlIriToCodeGenerator")
 
     # Determine symbol map path and default placement under out-dir
-    # If --name-map is explicitly provided (not the default), honor it as-is.
-    # Otherwise, place the default filename under --out-dir, with a class-specific
-    # filename when --class-name is used: e.g., out/symbol_map_bfo.json
-    name_map_is_default = (args.name_map == "symbol_map.json" or not args.name_map)
-    if name_map_is_default:
+    # If --symbol-map is explicitly provided (not the default), honor it as-is.
+    # Otherwise, place the default filename under --out-dir.
+    symbol_map_is_default = (args.symbol_map == "symbol_map.json" or not args.symbol_map)
+    if symbol_map_is_default:
         base_filename = "symbol_map.json"
-        if args.emit_style == "class" and args.class_name:
-            base_filename = f"symbol_map_{args.class_name.lower()}.json"
-        effective_name_map_path = Path(args.out_dir) / base_filename
+        effective_symbol_map_path = Path(args.out_dir) / base_filename
         logging.getLogger("OwlIriToCodeGenerator").debug(
-            "Using default symbol map path under out-dir: %s", effective_name_map_path
+            "Using default symbol map path under out-dir: %s", effective_symbol_map_path
         )
     else:
-        effective_name_map_path = Path(args.name_map)
+        effective_symbol_map_path = Path(args.symbol_map)
         logging.getLogger("OwlIriToCodeGenerator").debug(
-            "Using explicit --name-map path: %s", effective_name_map_path
+            "Using explicit --symbol-map path: %s", effective_symbol_map_path
         )
 
     cfg = Config(
         ont_path=Path(args.ont),
         namespace=args.namespace,
         lang_prefs=args.lang,
-        emit_style=args.emit_style,
         symbol_style=args.symbol_style,
         out_dir=Path(args.out_dir),
         qc_report=args.qc_report,
-        manchester_comments=(args.manchester_comments == "true"),
-        max_axioms_per_entity=args.max_axioms_per_entity,
+        manchester_comments=True,
+        max_axioms_per_entity=0,
         unsupported_axiom_policy=args.unsupported_axiom_policy,
-        emit_annotation_properties=(args.emit_annotation_properties == "true"),
-        name_map_path=effective_name_map_path,
+        emit_annotation_properties=True,
+        symbol_map=effective_symbol_map_path,
         dry_run=args.dry_run,
-        backend=args.backend,
-        class_name=args.class_name,
+        backend="rdflib",
         out_file=args.out_file,
     )
 
@@ -110,22 +105,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     # the out-dir file does not exist yet, but a legacy root-level file exists with
     # the same base filename, load from the legacy file to preserve stability, but
     # still save to the new out-dir location.
-    load_name_map_path = cfg.name_map_path
-    if name_map_is_default:
-        if not cfg.name_map_path.exists():
+    load_symbol_map_path = cfg.symbol_map
+    if symbol_map_is_default:
+        if not cfg.symbol_map.exists():
             legacy_candidate = Path(base_filename)
             if legacy_candidate.exists():
                 logging.getLogger("OwlIriToCodeGenerator").info(
                     "Loading symbol map from legacy path %s (will be saved to %s)",
                     legacy_candidate,
-                    cfg.name_map_path,
+                    cfg.symbol_map,
                 )
-                load_name_map_path = legacy_candidate
+                load_symbol_map_path = legacy_candidate
 
     # Backend selection (engine is chosen in graph_loader via cfg.backend)
     t0 = time.perf_counter()
-    if cfg.backend == "oxigraph":
-        log.info("Backend: oxrdflib (Oxigraph store via rdflib)")
+    try:
+        import importlib
+        has_ox = importlib.util.find_spec("oxrdflib") is not None
+    except Exception:
+        has_ox = False
+    if has_ox:
+        log.info("Backend: rdflib (Oxigraph via oxrdflib)")
     else:
         log.info("Backend: rdflib")
     backend = RdflibBackend()
@@ -154,7 +154,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # Naming
     log.info("Assigning symbols…")
     t = time.perf_counter()
-    symbol_map = load_symbol_map(load_name_map_path)
+    symbol_map = load_symbol_map(load_symbol_map_path)
     assigned, symbol_map, naming_diag = assign_names(enriched, cfg, symbol_map)
     log.info("Assigned symbols for %d entities (%.2fs)", sum(len(v) for v in assigned.values()), time.perf_counter() - t)
 
@@ -172,8 +172,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         render_output(assigned, meta, cfg)
         log.info("Render complete (%.2fs)", time.perf_counter() - t)
 
-        log.info("Saving symbol map to %s", cfg.name_map_path)
-        save_symbol_map(cfg.name_map_path, symbol_map)
+        log.info("Saving symbol map to %s", cfg.symbol_map)
+        save_symbol_map(cfg.symbol_map, symbol_map)
     else:
         # In dry-run, print a small preview to stdout
         preview = {

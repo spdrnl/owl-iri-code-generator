@@ -4,7 +4,17 @@ Generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.U
 
 Additionally, the generator generates all annotations and axioms as comments, making it easy to inspect the ontology in Python code.
 
-The tool includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs if needed. The symbol map can also be used to finetune the generated code for labels like "GMT-8", or label collisions. 
+The tool includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs if needed. The symbol map can also be used to finetune the generated code for labels like "GMT-8", or label collisions.
+
+Symbol map format:
+- New default: a flat JSON object mapping IRI strings to identifiers (no per-kind sections), e.g.:
+  ```json
+  {
+    "http://example.org/onto#MyClass": "MyClass",
+    "http://example.org/onto#hasPart": "hasPart_op"
+  }
+  ```
+- Backward compatibility: legacy files that separate entries by kind (e.g., `{"classes": {...}, "object_properties": {...}}`) are still accepted on input. They will be merged and saved back in the new flat form under `out/` by default.
 
 ```python
 class BFO:
@@ -26,7 +36,7 @@ class BFO:
     # SubClassOf: 'continuant part of' only 'continuant'
     # SubClassOf: 'entity'
     # DisjointWith: 'occurrent'
-    continuant: Final[ClassIRI] = URIRef("http://purl.obolibrary.org/obo/BFO_0000002")
+    continuant = URIRef("http://purl.obolibrary.org/obo/BFO_0000002")
 
 ```
 ## Goals
@@ -77,7 +87,10 @@ Options:
 - `--lang CODE` (repeatable; default: `en`): Preferred label languages in priority order; can be repeated.
 - `--emit-style {class|module}` (default: `class`): Emit a class wrapper or module-level constants.
 - `--class-name NAME` (optional): Wrapper class name when `--emit-style=class` (e.g., `BFO`). If not set, defaults are applied.
-- `--symbol-style {snake|camel}` (default: `camel`): Python identifier style.
+- `--symbol-style {snake|camel|custom}` (default: `custom`): Python identifier style.
+  - `custom` is based on camelCase, but with two tweaks:
+    - Class symbols start with a capital letter (UpperCamelCase).
+    - Individual symbols are ensured to end with a trailing underscore (an underscore is appended if not present).
 - `--out-dir PATH` (default: `out`): Output directory for generated files and QC artifacts.
 - `--out-file NAME.py` (optional): Explicit output file name (e.g., `bfo.py`). If not set and `--class-name` is given, the file name defaults to the lowercase class name (e.g., `bfo.py`).
 - `--qc-report {stdout|md|json|all}` (default: `stdout`): QC output modes. `all` writes both `qc.md` and `qc.json` in `out/` and prints a console summary.
@@ -85,7 +98,7 @@ Options:
 - `--max-axioms-per-entity N` (default: `0` → unlimited): Limit number of Manchester lines per entity; `0` means no limit.
 - `--unsupported-axiom-policy {warn|omit|raw}` (default: `warn`): How to handle unsupported OWL patterns in Manchester rendering.
 - `--emit-annotation-properties {true|false}` (default: `false`): Also generate annotation properties as symbols.
-- `--name-map PATH` (default: `symbol_map.json`): Path to persistent symbol-map JSON.
+- `--symbol-map PATH` (default: `symbol_map.json`): Path to persistent symbol-map JSON.
   - By default the symbol map is written under `out/` as `symbol_map.json`.
   - When `--emit-style class` and `--class-name` are provided and `--name-map` is left at the default, the symbol map filename becomes `out/symbol_map_<class>.json` (lowercase class name), e.g., `out/symbol_map_bfo.json`.
 - `--dry-run` (flag): Generate QC and a preview JSON to stdout without writing files.

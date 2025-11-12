@@ -16,10 +16,19 @@ class GraphMeta:
 
 
 def _make_graph(backend: str):
-    """Create an rdflib Graph; if backend == 'oxigraph' and oxrdflib is available,
-    use the Oxigraph store via oxrdflib. Returns an in-memory Graph.
+    """Create an rdflib Graph.
+
+    Behavior:
+    - If oxrdflib is available, prefer rdflib's "Oxigraph" store for better SPARQL performance,
+      regardless of the configured backend (keeps CLI simple while benefiting from oxrdflib).
+    - Otherwise, fall back to the default in-memory rdflib Graph.
     """
-    if backend == "oxigraph" and importlib.util.find_spec("oxrdflib") is not None:
+    try:
+        has_oxrdflib = importlib.util.find_spec("oxrdflib") is not None
+    except Exception:
+        has_oxrdflib = False
+
+    if has_oxrdflib:
         # oxrdflib registers an rdflib store named "Oxigraph"
         g = Graph(store="Oxigraph")
         try:
@@ -29,6 +38,7 @@ def _make_graph(backend: str):
             # Some versions of rdflib/oxrdflib don't require open(); ignore
             pass
         return g
+
     return Graph()
 
 
