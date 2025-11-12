@@ -43,6 +43,8 @@ owl-iri-code-generator \
 --out-file BFO.py \
 --qc-report stdout \
 ```
+
+Look in tests/resources/ttl for some example ontologies.
 ### Installing uv
 If uv isn’t installed yet, see https://docs.astral.sh/uv/ for platform‑specific instructions. Typical install commands:
 - macOS/Linux:
