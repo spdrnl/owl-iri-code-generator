@@ -1,6 +1,6 @@
 # OWL IRI → Python Code Generator
 
-The function of the tool is to generate deterministic Python modules that exposes OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. This way it is easy to refer to ontology terms in Python code without having to worry about mapping IRIs.
+The function of the tool is to generate deterministic Python modules that expose OWL ontology IRIs as `rdflib.URIRef` symbols, with rich Manchester-style axiomatization and annotations embedded as comments. This way it is easy to refer to ontology terms in Python code without having to worry about mapping IRIs.
 
 An example of a generated class wrapper is:
 ```python
@@ -21,9 +21,9 @@ Continuant: Final[ClassIRI] = URIRef("http://purl.obolibrary.org/obo/BFO_0000002
 
 The tool includes a QC report, coverage diagnostics, and a persistent symbol map to keep names stable across runs if needed. 
 
-The symbol map can be used to finetune the generated code for labels like "GMT-8", or for collisions; collisions are resolved automatically. The map overrides symbol generation during code generation. The map can also be used to keep the symbol mapping stable during evolution of an ontology, or the tool itself. Note that refactoring the code is also a possibility, but the map is a more reliable way to keep the changes across runs. 
+The symbol map can be used to fine-tune the generated code for labels like "GMT-8", or for collisions; collisions are resolved automatically. The map overrides symbol generation during code generation. The map can also be used to keep the symbol mapping stable during the evolution of an ontology, or the tool itself. Note that refactoring the code is also a possibility, but the map is a more reliable way to keep the changes across runs. 
 
-The symbol map format is flat JSON object mapping IRI strings to identifiers, e.g.:
+The symbol map format is a flat JSON object mapping IRI strings to identifiers, e.g.:
   ```json
   {
     "http://example.org/onto#MyClass": "MyClass",
@@ -31,7 +31,7 @@ The symbol map format is flat JSON object mapping IRI strings to identifiers, e.
   }
   ```
 ## TL;DR
-Optionally look at the "Installing uv" in the next section, and then install the tool:
+Optionally, look at the "Installing uv" in the next section and then install the tool:
 ```bash
 uv tool install --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match owl-iri-code-generator
 ```
@@ -46,7 +46,7 @@ owl-iri-code-generator \
 
 Look in tests/resources/ttl for some example ontologies.
 ### Installing uv
-If uv isn’t installed yet, see https://docs.astral.sh/uv/ for platform‑specific instructions. Typical install commands:
+If uv isn’t installed yet, see https://docs.astral.sh/uv/ for platform‑specific instructions. Typical installation commands:
 - macOS/Linux:
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
